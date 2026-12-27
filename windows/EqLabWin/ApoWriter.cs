@@ -180,7 +180,7 @@ namespace EqLabWin
                 return new ApoResult(false, "config.txt 를 읽지 못했습니다: " + detail);
 
             return new ApoResult(true, on
-                ? "Equalizer APO 연결됨 · 필터 " + count + "개 적용"
+                ? "Equalizer APO 연결됨 · 필터 " + count + "개 저장"
                 : "Equalizer APO 연결됨 · EQ 꺼짐");
         }
     }

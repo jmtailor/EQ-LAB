@@ -39,6 +39,7 @@
 |---|---|
 | `EqEngine.cs` | 상태(11밴드 게인, 켜짐, 프리셋)의 단일 창구, 저장(`%APPDATA%\EqLabWin\settings.json`), 진단 기록 |
 | `ApoWriter.cs` | Equalizer APO 탐색, `eqlab.txt` 작성, `config.txt` 연결 |
+| `DeviceCheck.cs` | 현재 출력 장치에 Equalizer APO 가 설치됐는지 확인(사용 가능 / 적용 불가 표시) |
 | `SpectrumCapture.cs` | WASAPI loopback + FFT, 32막대 dBFS |
 | `SpectrumView.cs` | 스펙트럼 막대, 피크 홀드, EQ 곡선, 끌 수 있는 점 |
 | `BandSlider.cs` | 알약형 세로 슬라이더 |

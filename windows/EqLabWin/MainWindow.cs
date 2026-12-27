@@ -12,8 +12,10 @@ namespace EqLabWin
     sealed class MainWindow : Window
     {
         readonly SpectrumCapture capture = new SpectrumCapture();
+        readonly DeviceCheck device = new DeviceCheck();
         readonly SpectrumView spectrum;
         readonly TextBlock statusText = new TextBlock();
+        readonly TextBlock deviceText = new TextBlock();
         readonly Border statusBox = new Border();
         readonly StackPanel headerButtons = new StackPanel();
         readonly Border slidersHost = new Border();
@@ -75,6 +77,7 @@ namespace EqLabWin
 
             EqEngine.Changed += Refresh;
             EqEngine.StatusChanged += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
+            device.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStatus));
 
             Refresh();
             UpdateStatus();
@@ -82,6 +85,7 @@ namespace EqLabWin
             Loaded += (s, e) =>
             {
                 capture.Start();
+                device.Start();
                 ConnectCheck();
             };
         }
@@ -89,6 +93,7 @@ namespace EqLabWin
         protected override void OnClosed(EventArgs e)
         {
             base.OnClosed(e);
+            device.Dispose();
             capture.Dispose();
             EqEngine.SaveNow();
         }
@@ -127,7 +132,19 @@ namespace EqLabWin
 
             statusText.TextWrapping = TextWrapping.Wrap;
             statusText.FontSize = 12;
-            statusBox.Child = statusText;
+            deviceText.TextWrapping = TextWrapping.Wrap;
+            deviceText.FontSize = 12;
+            deviceText.FontWeight = FontWeights.SemiBold;
+            deviceText.Margin = new Thickness(0, 3, 0, 0);
+            var statusPanel = new StackPanel();
+            statusPanel.Children.Add(statusText);
+            statusPanel.Children.Add(deviceText);
+            statusBox.Child = statusPanel;
+            ToolTipService.SetShowDuration(statusBox, 30000);
+            // 다른 장치 목록은 말풍선을 열 때 새로 읽는다.
+            statusBox.ToolTipOpening += (s, e) =>
+                statusBox.ToolTip = DeviceCheck.Help(device.Current.State) + "\n\n출력 장치별 EQ 적용:\n" + device.ListText();
+            statusBox.ToolTip = DeviceCheck.Help(ApoState.Unknown);
             statusBox.Padding = new Thickness(12, 7, 12, 7);
             statusBox.CornerRadius = new CornerRadius(10);
             statusBox.BorderThickness = new Thickness(1);
@@ -348,7 +365,12 @@ namespace EqLabWin
             bool ok = EqEngine.StatusOk;
             statusText.Text = EqEngine.Status;
             statusText.Foreground = ok ? Theme.AccentBrush : Theme.WarnBrush;
-            statusBox.BorderBrush = ok ? Theme.AccentBrush : Theme.WarnBrush;
+
+            DeviceStatus d = device.Current;
+            bool usable = d.State == ApoState.Usable;
+            deviceText.Text = (usable ? "● " : "▲ ") + DeviceCheck.Label(d.State) + " · " + d.Name;
+            deviceText.Foreground = usable ? Theme.AccentBrush : Theme.WarnBrush;
+            statusBox.BorderBrush = ok && usable ? Theme.AccentBrush : Theme.WarnBrush;
         }
 
         // ---------- Equalizer APO 연결 ----------
@@ -395,6 +417,8 @@ namespace EqLabWin
             string link = install == null ? "-" : ApoWriter.CheckLink(out detail).ToString();
             string text = "Equalizer APO 경로: " + (install ?? "찾지 못함") + "\r\n"
                           + "config.txt 연결: " + link + "\r\n"
+                          + "현재 출력 장치: " + device.Current.Name + " · " + DeviceCheck.Label(device.Current.State) + "\r\n"
+                          + "출력 장치별 EQ 적용:\r\n" + device.ListText() + "\r\n\r\n"
                           + "스펙트럼: " + capture.State + "\r\n"
                           + capture.Diagnostics() + "\r\n"
                           + "상태: " + EqEngine.Status + "\r\n\r\n"
